@@ -13,7 +13,7 @@ Put it on your bass and it gets out of the way of the kick.
 ![Formats](https://img.shields.io/badge/formats-VST3%20%C2%B7%20CLAP-ff5f4a)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-2b2f38)
 
-[**Install**](#install) · [**Quick start**](#quick-start) · [**Controls**](#controls) ·
+[**Download**](https://github.com/sonoalex/duck-surgeon/releases) · [**Install**](#install) · [**Quick start**](#quick-start) · [**Controls**](#controls) ·
 [**Known issues**](#known-issues) · [**Report a bug**](https://github.com/sonoalex/duck-surgeon/issues)
 
 <img src="docs/img/duck-surgeon.png" width="900" alt="Duck Surgeon's window: the amber ducking curve over the kick in coral and the bass in blue, with 16 curves and the controls below">
@@ -52,9 +52,7 @@ The sibling of [Kick Surgeon](https://github.com/sonoalex/kick-surgeon), which m
 
 ## Install
 
-> [!NOTE]
-> The first beta is not published yet. When it is, the files will be on the
-> [Releases page](https://github.com/sonoalex/duck-surgeon/releases). Until then, [build it](#build-from-source).
+[**Download the beta**](https://github.com/sonoalex/duck-surgeon/releases/tag/v0.1.0-beta.1), then:
 
 - **macOS 11 or later** (Apple Silicon and Intel): open the **.dmg** and double-click
   **Install.command**. macOS blocks it the first time. On macOS 15 or later, allow it in *System
