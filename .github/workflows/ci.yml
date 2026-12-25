@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+          - os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --features duck_plugin/demo -- -D warnings
+      - run: cargo test --workspace
+
+      - name: Bundle
+        run: cargo xtask bundle duck_plugin --release
+
+      - name: clap-validator
+        if: runner.os == 'macOS'
+        run: |
+          curl -sSL -o cv.zip https://github.com/free-audio/clap-validator/releases/download/0.4.1/clap-validator-0.4.1-127-g152b982-macos-15-x86_64.zip
+          unzip -q cv.zip && tar xzf clap-validator-*.tar.gz
+          ./clap-validator validate --hide-output -x 'state-invalid-random|state-reproducibility-(basic|buffered|binary)' "target/bundled/Duck Surgeon.clap"
+
+      - name: pluginval
+        if: runner.os == 'macOS'
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
+          unzip -q pv.zip
+          # Hosted macOS runners have no GPU, so the editor's OpenGL context can't be created.
+          # The editor test runs locally (scripts/validate.sh) instead.
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --skip-gui-tests --validate "target/bundled/Duck Surgeon.vst3"
+
+      - name: pluginval (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
+          unzip -q pv.zip
+          ./pluginval.exe --strictness-level 10 --validate-in-process --skip-gui-tests --validate "target/bundled/Duck Surgeon.vst3"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duck-surgeon-${{ matrix.os }}
+          path: target/bundled/
+
+      # The Windows installer, on every push so it never breaks unnoticed; a tag publishes it.
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if [ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]; then
+            choco install innosetup --no-progress -y
+          fi
+          ./scripts/release-windows.sh
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: duck-surgeon-release-windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.sha256
+
+  # A version tag (v0.1.0-beta.1...) builds the universal macOS zip; `publish` then makes the
+  # GitHub Release with it and the Windows installer. Notes come from docs/releases/<tag>.md
+  # (GitHub's generated notes if missing); a tag with a "-" (beta, rc) is a pre-release.
+  release-macos:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the version in Cargo.toml
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: ./scripts/release-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duck-surgeon-release-macos
+          path: |
+            dist/*.zip
+            dist/*.sha256
+
+  # Publishes the GitHub Release with the macOS zip and the Windows installer and zip.
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, release-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: duck-surgeon-release-*
+          path: dist
+          merge-multiple: true
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.zip dist/*.exe dist/*.sha256)
+          ls -l "${files[@]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Already created (by hand or a re-run): replace the files, keep the text.
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            notes=(--generate-notes)
+            [ -f "docs/releases/$TAG.md" ] && notes=(--notes-file "docs/releases/$TAG.md")
+            pre=()
+            [[ "$TAG" == *-* ]] && pre=(--prerelease)
+            version="${TAG#v}"
+            gh release create "$TAG" "${files[@]}" --verify-tag \
+              --title "Duck Surgeon $version" "${notes[@]}" "${pre[@]}"
+          fi

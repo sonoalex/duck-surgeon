@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/duck-core", "crates/duck-plugin", "xtask"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0-beta.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["Duck Surgeon contributors"]
+
+[workspace.dependencies]
+# Pinned commit so builds are reproducible (the same one as Kick Surgeon).
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+nih_plug_vizia = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+nih_plug_xtask = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+
+# Repaints only when something changed: see vendor/vizia_baseview/README.md.
+[patch."https://github.com/robbert-vdh/vizia.git"]
+vizia_baseview = { path = "vendor/vizia_baseview" }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

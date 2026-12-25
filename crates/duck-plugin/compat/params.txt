@@ -1,0 +1,14 @@
+bypass bool
+mix float
+curve int 0..15
+trigger enum Sync | MIDI | Audio
+length enum 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/4D | 1/2 | 1/1
+loop bool
+stretch float
+shift float
+smooth float
+band bool
+band_hz float
+band_solo bool
+threshold float
+note int 0..128

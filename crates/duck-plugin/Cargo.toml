@@ -1,0 +1,30 @@
+[package]
+name = "duck_plugin"
+description = "Duck Surgeon: open-source sidechain ducking (CLAP / VST3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "duck-surgeon-demo"
+path = "src/main.rs"
+required-features = ["demo"]
+
+[dependencies]
+duck-core = { path = "../duck-core" }
+nih_plug.workspace = true
+nih_plug_vizia.workspace = true
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[features]
+# Debug builds panic if the audio thread allocates.
+assert_process_allocs = ["nih_plug/assert_process_allocs"]
+# Standalone window that plays a built-in bass and kick, to work on the UI without a DAW.
+demo = ["nih_plug/standalone"]

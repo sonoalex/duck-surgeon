@@ -1,0 +1,87 @@
+/* Duck Surgeon editor. Keep the colours in sync with widgets/theme.rs.
+ * vizia notes: font-size has no unit; "1s" is a stretch unit. */
+
+.root {
+    background-color: #0b0c0f;
+    font-family: "Poppins";
+    color: #f3f4f6;
+}
+
+.root label {
+    font-family: "Poppins";
+    font-size: 13;
+    color: #f3f4f6;
+    width: auto;
+    text-wrap: false;
+}
+
+.root .brand { font-size: 17; font-weight: 500; }
+.root .title { font-size: 17; font-weight: 500; }
+.root .meta { font-size: 12; color: #8d94a1; }
+.root .value { font-size: 12; font-weight: 500; }
+.root .big-value { font-size: 25; font-weight: 500; }
+
+.root .header { child-left: 24px; child-right: 24px; child-top: 1s; child-bottom: 1s; }
+.root .caption { child-left: 24px; child-right: 24px; child-top: 1s; child-bottom: 1s; }
+.root .curves { child-left: 14px; child-right: 14px; }
+.root .dock { child-top: 6px; child-bottom: 10px; }
+.root .centered { child-space: 1s; }
+
+.root .divider {
+    width: 1px;
+    height: 84px;
+    top: 1s;
+    bottom: 1s;
+    background-color: #1e2128;
+}
+
+.root .segments {
+    width: auto;
+    height: 34px;
+    border-radius: 11px;
+    background-color: #15171c;
+    child-space: 3px;
+    col-between: 1px;
+}
+
+.root .pick {
+    width: auto;
+    height: 1s;
+    border-radius: 8px;
+    child-left: 16px;
+    child-right: 16px;
+    child-top: 1s;
+    child-bottom: 1s;
+    font-size: 13;
+    font-weight: 500;
+    color: #8d94a1;
+    cursor: hand;
+    transition: background-color 120ms;
+}
+
+.root .caption .segments { height: 32px; }
+.root .caption .pick { child-left: 11px; child-right: 11px; font-size: 12; }
+.root .dock .pick { child-left: 9px; child-right: 9px; font-size: 12; }
+.root .pick:hover { color: #f3f4f6; }
+.root .pick.on { background-color: #2b2f38; color: #f3f4f6; }
+
+.root .chip {
+    width: auto;
+    height: 32px;
+    border-radius: 10px;
+    background-color: #15171c;
+    child-left: 13px;
+    child-right: 13px;
+    child-top: 1s;
+    child-bottom: 1s;
+    font-size: 12;
+    font-weight: 500;
+    cursor: hand;
+    transition: background-color 120ms;
+}
+
+.root .chip:hover { background-color: #2b2f38; }
+.root .chip.on { background-color: #ffc23d; color: #0b0c0f; }
+.root .chip.fit { background-color: #ff5f4a; color: #0b0c0f; }
+.root .chip.fit:hover { background-color: #ff7a68; }
+.root .off { opacity: 0.35; }
