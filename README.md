@@ -51,8 +51,9 @@ The sibling of [Kick Surgeon](https://github.com/sonoalex/kick-surgeon), which m
 > The first beta is not published yet. When it is, the files will be on the
 > [Releases page](https://github.com/sonoalex/duck-surgeon/releases). Until then, [build it](#build-from-source).
 
-- **macOS 11 or later** (Apple Silicon and Intel): unzip, right-click **Install.command**,
-  choose **Open**, then **Open** again.
+- **macOS 11 or later** (Apple Silicon and Intel): open the **.dmg** and double-click
+  **Install.command**. macOS blocks it the first time. On macOS 15 or later, allow it in *System
+  Settings → Privacy & Security → Open Anyway*; before that, right-click it and choose **Open**.
 - **Windows 10 or later**, 64-bit: run the **Setup.exe**. If SmartScreen warns, *More info* →
   *Run anyway*.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the macOS release: universal (Apple Silicon + Intel) VST3 and CLAP, with an
-# installer, in dist/Duck-Surgeon-<version>-macOS.zip.
+# installer, in dist/Duck-Surgeon-<version>-macOS.dmg.
 #
 # Needs both Rust targets: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 # The bundles are signed ad hoc (not notarised): see Install.command for what testers do.
@@ -12,11 +12,11 @@ SHORT="${VERSION%%-*}"                     # 0.9.0-beta.1 -> 0.9.0 (Apple wants 
 NAME="Duck Surgeon"
 ID="dev.kicksurgeon.ducksurgeon"
 OUT="dist/Duck-Surgeon-$VERSION-macOS"
-ZIP="dist/Duck-Surgeon-$VERSION-macOS.zip"
+DMG="dist/Duck-Surgeon-$VERSION-macOS.dmg"
 PLIST=/usr/libexec/PlistBuddy
 
 echo "== Duck Surgeon $VERSION"
-rm -rf "$OUT" "$ZIP"
+rm -rf "$OUT" "$DMG"
 mkdir -p "$OUT"
 
 # Our identity and version in a bundle's Info.plist (nih-plug writes generic ones), then sign.
@@ -64,19 +64,29 @@ cat > "$OUT/READ ME.txt" <<EOF
 Duck Surgeon $VERSION for macOS 11 or later, Apple Silicon and Intel.
 
 INSTALL
-1. Right-click "Install.command" and choose Open, then Open again.
-   (macOS asks because this build is not notarised by Apple. The installer copies the VST3
-   and CLAP into your user plug-in folders and unblocks them.)
+1. Double-click "Install.command". macOS blocks it, because this build is not notarised by
+   Apple. Close the message, then:
+   - macOS 15 or later: System Settings > Privacy & Security > Open Anyway.
+   - macOS 11 to 14: right-click "Install.command", choose Open, then Open again.
+   It copies the VST3 and CLAP into your user plug-in folders and unblocks them. Copying them
+   by hand leaves them blocked.
 2. Rescan plug-ins in your DAW. Duck Surgeon is an effect: put it on your bass.
 
 Licence: GPL-3.0-or-later (LICENSE).
 EOF
 cp LICENSE "$OUT/LICENSE.txt"
 
-echo "== zip"
-(cd dist && ditto -c -k --keepParent "$(basename "$OUT")" "$(basename "$ZIP")")
-(cd dist && shasum -a 256 "$(basename "$ZIP")") | tee "$ZIP.sha256"
+echo "== disk image"
+# hdiutil now and then fails with "Resource busy" on CI machines: try again.
+for try in 1 2 3; do
+  hdiutil create -quiet -ov -volname "$NAME $VERSION" -srcfolder "$OUT" \
+    -fs HFS+ -format UDZO "$DMG" && break
+  [ "$try" = 3 ] && { echo "hdiutil failed" >&2; exit 1; }
+  sleep 5
+done
+hdiutil verify -quiet "$DMG"
+(cd dist && shasum -a 256 "$(basename "$DMG")") | tee "$DMG.sha256"
 for f in "$OUT/$NAME.vst3/Contents/MacOS/$NAME" "$OUT/$NAME.clap/Contents/MacOS/$NAME"; do
   lipo -info "$f"
 done
-du -h "$ZIP"
+du -h "$DMG"
