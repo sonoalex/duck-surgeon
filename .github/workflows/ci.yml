@@ -43,14 +43,6 @@ jobs:
           # The editor test runs locally (scripts/validate.sh) instead.
           pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --skip-gui-tests --validate "target/bundled/Duck Surgeon.vst3"
 
-      - name: pluginval (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
-          unzip -q pv.zip
-          ./pluginval.exe --strictness-level 10 --validate-in-process --skip-gui-tests --validate "target/bundled/Duck Surgeon.vst3"
-
       - uses: actions/upload-artifact@v4
         with:
           name: duck-surgeon-${{ matrix.os }}
@@ -73,6 +65,24 @@ jobs:
             dist/*.exe
             dist/*.zip
             dist/*.sha256
+
+      # After the installer, so that gets built and uploaded even when this fails. pluginval is a
+      # windowed program: PowerShell has to be told to wait for it and to keep its output.
+      - name: pluginval (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          $p = Start-Process pv/pluginval.exe -Wait -PassThru -RedirectStandardOutput pv.log -ArgumentList `
+            '--strictness-level 10 --validate-in-process --skip-gui-tests --validate "target/bundled/Duck Surgeon.vst3"'
+          $log = @(Get-Content pv.log)
+          $log
+          if ($p.ExitCode -ne 0 -or -not ($log -match 'SUCCESS')) {
+            $tail = ($log | Select-Object -Last 25) -join '%0A'
+            Write-Output "::error::pluginval exit code $($p.ExitCode)%0A$tail"
+            exit 1
+          }
 
   # A version tag (v0.1.0-beta.1...) builds the universal macOS disk image; `publish` then makes the
   # GitHub Release with it and the Windows installer. Notes come from docs/releases/<tag>.md
