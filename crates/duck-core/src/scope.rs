@@ -50,6 +50,8 @@ pub struct Scope {
     output: Lane,
     kick: Lane,
     phase: AtomicU32,
+    /// See [`crate::phase::Match`]; NaN while there is nothing to compare.
+    lows: AtomicU32,
     frame: AtomicU32,
     /// Asks the audio thread to forget the old picture (the cycle length changed).
     clear: AtomicBool,
@@ -62,6 +64,7 @@ impl Default for Scope {
             output: Lane::new(),
             kick: Lane::new(),
             phase: AtomicU32::new((-1f32).to_bits()),
+            lows: AtomicU32::new(f32::NAN.to_bits()),
             frame: AtomicU32::new(0),
             clear: AtomicBool::new(false),
         }
@@ -96,6 +99,16 @@ impl Scope {
         if clear || before != phase {
             self.frame.fetch_add(1, Ordering::Release);
         }
+    }
+
+    pub(crate) fn publish_lows(&self, v: Option<f32>) {
+        self.lows
+            .store(v.unwrap_or(f32::NAN).to_bits(), Ordering::Relaxed);
+    }
+    /// Whether the lows of the kick and the output add up (1) or cancel (-1).
+    pub fn lows(&self) -> Option<f32> {
+        let v = f32::from_bits(self.lows.load(Ordering::Relaxed));
+        (!v.is_nan()).then_some(v)
     }
 
     pub fn request_clear(&self) {

@@ -12,3 +12,5 @@ band_hz float
 band_solo bool
 threshold float
 note int 0..128
+phase float
+invert bool

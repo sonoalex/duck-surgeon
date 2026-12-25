@@ -18,13 +18,19 @@ fn engine(c: &mut Criterion) {
         split_hz: Some(150.0),
         ..base
     };
+    let phase = Settings {
+        phase: 90.0,
+        ..base
+    };
     let all = Settings {
+        phase: 90.0,
         split_hz: Some(150.0),
         ..audio
     };
     let cases = [
         ("sync", base, None),
         ("sync + band split", split, None),
+        ("sync + phase", phase, None),
         ("audio trigger", audio, None),
         ("everything + editor open", all, Some(&scope)),
     ];

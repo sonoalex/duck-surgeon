@@ -3,6 +3,7 @@
 pub mod curve_view;
 pub mod knob;
 pub mod logo;
+pub mod lows;
 #[cfg(feature = "demo")]
 pub mod snapshot;
 pub mod theme;
@@ -11,6 +12,7 @@ pub mod thumb;
 pub use curve_view::CurveView;
 pub use knob::Knob;
 pub use logo::Logo;
+pub use lows::Lows;
 pub use thumb::Thumb;
 
 use duck_core::{curve::warp, stretch_ratio, Shape};

@@ -6,6 +6,7 @@ pub mod curve;
 pub mod detector;
 pub mod engine;
 pub mod fit;
+pub mod phase;
 pub mod scope;
 pub mod split;
 

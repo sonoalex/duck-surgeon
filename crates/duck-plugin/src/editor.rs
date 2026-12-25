@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::params::{Length, TriggerMode};
 use crate::widgets::curve_view::touch;
-use crate::widgets::{theme, CurveView, Knob, Logo, Thumb};
+use crate::widgets::{theme, CurveView, Knob, Logo, Lows, Thumb};
 use crate::DuckParams;
 
 const POPPINS_REGULAR: &[u8] = include_bytes!("../assets/fonts/Poppins-Regular.ttf");
@@ -24,7 +24,7 @@ const HINT: &str = "Drag points or the line, or drag anywhere to stretch. \
                     Double-click adds or removes a point.";
 
 pub fn default_state() -> Arc<ViziaState> {
-    ViziaState::new(|| (980, 640))
+    ViziaState::new(|| (1100, 640))
 }
 
 /// Limits how often the playhead repaints the window. Every repaint draws all of it, so this is
@@ -159,6 +159,7 @@ pub fn create(params: Arc<DuckParams>, scope: Arc<Scope>) -> Option<Box<dyn Edit
         .build(cx);
 
         let (params, scope) = (params.clone(), scope.clone());
+        let meter = scope.clone();
         #[cfg(feature = "demo")]
         let demo_params = params.clone();
         VStack::new(cx, move |cx| {
@@ -176,6 +177,8 @@ pub fn create(params: Arc<DuckParams>, scope: Arc<Scope>) -> Option<Box<dyn Edit
                 timing_section(cx, &params);
                 divider(cx);
                 shape_section(cx);
+                divider(cx);
+                phase_section(cx, &params, meter.clone());
                 divider(cx);
                 band_section(cx, &params);
             })
@@ -344,7 +347,7 @@ fn mix_section(cx: &mut Context) {
         Label::new(cx, "Mix").class("meta");
     })
     .class("centered")
-    .width(Pixels(164.0))
+    .width(Pixels(140.0))
     .row_between(Pixels(-14.0));
 }
 
@@ -420,7 +423,30 @@ fn shape_section(cx: &mut Context) {
         knob(cx, "Smooth", |p| &p.smooth);
     })
     .class("centered")
-    .width(Pixels(244.0));
+    .width(Pixels(236.0));
+}
+
+fn phase_section(cx: &mut Context, params: &DuckParams, scope: Arc<Scope>) {
+    HStack::new(cx, |cx| {
+        VStack::new(cx, |cx| {
+            toggle(cx, "Invert", &params.invert);
+            Lows::new(cx, scope)
+                .size(Pixels(54.0))
+                .height(Pixels(12.0))
+                .bind(UiData::root.map(|d| d.pace.frame(&d.scope)), |mut h, _| {
+                    h.needs_redraw()
+                });
+            Label::new(cx, UiData::scope.map(|s| Lows::text(s.lows()))).class("meta");
+        })
+        .width(Pixels(56.0))
+        .child_top(Stretch(1.0))
+        .child_bottom(Stretch(1.0))
+        .row_between(Pixels(6.0));
+        knob(cx, "Phase", |p| &p.phase);
+    })
+    .class("centered")
+    .width(Pixels(162.0))
+    .col_between(Pixels(8.0));
 }
 
 fn band_section(cx: &mut Context, params: &DuckParams) {
@@ -436,6 +462,6 @@ fn band_section(cx: &mut Context, params: &DuckParams) {
         knob(cx, "Below", |p| &p.band_hz);
     })
     .class("centered")
-    .width(Pixels(204.0))
+    .width(Pixels(194.0))
     .col_between(Pixels(10.0));
 }

@@ -2,6 +2,7 @@
 
 use crate::curve::{warp, CurveTable};
 use crate::detector::Detector;
+use crate::phase::{Match, Phase};
 use crate::scope::{Peaks, Scope, BINS};
 use crate::split::Split;
 
@@ -46,6 +47,10 @@ pub struct Settings {
     pub split_hz: Option<f32>,
     /// With the split on, hear only the ducked band.
     pub solo: bool,
+    /// Turns the phase of your sound, in degrees at [`crate::phase::PHASE_HZ`] (0..180).
+    pub phase: f32,
+    /// Flips the polarity of your sound.
+    pub invert: bool,
     /// Audio trigger threshold, linear.
     pub threshold: f32,
     pub bypass: bool,
@@ -63,6 +68,8 @@ impl Default for Settings {
             smooth_ms: 2.0,
             split_hz: None,
             solo: false,
+            phase: 0.0,
+            invert: false,
             threshold: 0.03,
             bypass: false,
         }
@@ -80,6 +87,8 @@ pub struct Transport {
 pub struct Engine {
     sample_rate: f32,
     detector: Detector,
+    phase: Phase,
+    lows: Match,
     split: Split,
     /// How much of the output comes from the band split (0..1).
     split_mix: f32,
@@ -96,6 +105,8 @@ impl Engine {
         Self {
             sample_rate,
             detector: Detector::new(sample_rate),
+            phase: Phase::new(sample_rate),
+            lows: Match::new(sample_rate),
             split: Split::new(sample_rate),
             split_mix: 0.0,
             pos: None,
@@ -107,6 +118,8 @@ impl Engine {
 
     pub fn reset(&mut self) {
         self.detector.reset();
+        self.phase.reset();
+        self.lows = Match::new(self.sample_rate);
         self.split.reset();
         self.split_mix = 0.0;
         self.pos = None;
@@ -190,6 +203,7 @@ impl Engine {
                 Some(p) if p < 1.0 => p as f32,
                 _ => -1.0,
             };
+            scope.publish_lows(kick.and_then(|_| self.lows.value()));
             scope.publish(phase);
         }
     }
@@ -221,6 +235,7 @@ impl Engine {
             dry[0][..n].copy_from_slice(left);
             dry[1][..n].copy_from_slice(right);
         }
+        self.phase.process(left, right, run.phase, run.invert);
         let split_target = if run.split_hz.is_some() { 1.0 } else { 0.0 };
         if self.split_mix == 0.0 && split_target == 0.0 {
             for ((l, r), g) in left.iter_mut().zip(right.iter_mut()).zip(&*gain) {
@@ -241,6 +256,7 @@ impl Engine {
                 if let Some((l, r)) = kick {
                     p.kick.add(l[i]);
                     p.kick.add(r[i]);
+                    self.lows.add(l[i] + r[i], left[i] + right[i]);
                 }
                 self.draw(start.map(|p| p + run.step * i as f64), run, scope);
             }
@@ -326,6 +342,8 @@ struct Run<'a> {
     ratio: f32,
     shift: f32,
     coef: f32,
+    phase: f32,
+    invert: bool,
     split_hz: Option<f32>,
     split_step: f32,
     solo: bool,
@@ -347,6 +365,8 @@ impl<'a> Run<'a> {
             ratio: stretch_ratio(set.stretch),
             shift: set.shift - lead,
             coef: 1.0 - (-1.0 / tau).exp(),
+            phase: if set.bypass { 0.0 } else { set.phase },
+            invert: set.invert && !set.bypass,
             split_hz: set.split_hz.filter(|_| !set.bypass),
             split_step: 1.0 / (SPLIT_FADE_S * sample_rate),
             solo: set.solo,
@@ -462,6 +482,8 @@ mod tests {
                 Settings {
                     bypass: true,
                     split_hz: Some(200.0),
+                    phase: 90.0,
+                    invert: true,
                     ..quiet
                 },
                 PLAY,
@@ -581,6 +603,28 @@ mod tests {
                 (got.lo - want.min(0.0)).abs() < 0.07,
                 "{got:?} {want} {bin}"
             );
+        }
+    }
+
+    /// The meter hears what comes out, so the controls move it.
+    #[test]
+    fn invert_turns_cancelling_into_adding() {
+        let table = CurveTable::new(&factory(0));
+        let wave = |sign: f32| -> Vec<f32> {
+            (0..48_000)
+                .map(|i| sign * (std::f32::consts::TAU * 55.0 * i as f32 / SR).sin())
+                .collect()
+        };
+        for (invert, want) in [(false, -1.0), (true, 1.0)] {
+            let (kick, mut l, mut r) = (wave(1.0), wave(-1.0), wave(-1.0));
+            let scope = Scope::default();
+            let set = Settings {
+                invert,
+                ..Settings::default()
+            };
+            let k = Some((&kick[..], &kick[..]));
+            Engine::new(SR).process(&mut l, &mut r, k, &set, PLAY, &table, Some(&scope));
+            assert!((scope.lows().unwrap() - want).abs() < 0.05);
         }
     }
 

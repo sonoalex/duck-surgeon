@@ -1,4 +1,5 @@
 //! Built-in bass and kick for the demo window: four to the floor, synced to the transport.
+//! Both sit on the same note and the bass restarts with the kick, as in a tuned track.
 
 use nih_plug::prelude::*;
 
@@ -20,11 +21,11 @@ impl Demo {
         let tau = std::f64::consts::TAU;
         for (i, k) in self.kick[..buffer.samples()].iter_mut().enumerate() {
             let s = (((start + i as u64) as f64 % beat) / sr) as f32;
-            let phase = 50.0 * s + 5.0 * (1.0 - (-s / 0.03).exp());
+            let phase = 55.0 * s + 5.0 * (1.0 - (-s / 0.03).exp());
             *k = 0.9 * (std::f32::consts::TAU * phase).sin() * (-s / 0.09).exp();
         }
         for (i, frame) in buffer.iter_samples().enumerate() {
-            let s = (start + i as u64) as f64 / sr;
+            let s = (start + i as u64) as f64 % beat / sr;
             let bass: f64 = (1..8)
                 .map(|h| (tau * 55.0 * h as f64 * s).sin() / h as f64)
                 .sum();

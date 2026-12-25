@@ -101,6 +101,10 @@ pub struct DuckParams {
     /// 0: any note. Otherwise the MIDI note + 1.
     #[id = "note"]
     pub note: IntParam,
+    #[id = "phase"]
+    pub phase: FloatParam,
+    #[id = "invert"]
+    pub invert: BoolParam,
 }
 
 /// A -1..1 or 0..1 parameter shown in percent.
@@ -181,6 +185,17 @@ impl Default for DuckParams {
                     }
                     Some(formatters::s2v_i32_note_formatter()(s)? + 1)
                 })),
+            phase: FloatParam::new(
+                "Phase",
+                0.0,
+                FloatRange::Linear {
+                    min: 0.0,
+                    max: 180.0,
+                },
+            )
+            .with_unit("°")
+            .with_step_size(1.0),
+            invert: BoolParam::new("Invert", false),
         }
     }
 }
@@ -209,6 +224,8 @@ impl DuckParams {
             smooth_ms: self.smooth.value(),
             split_hz: self.band.value().then(|| self.band_hz.value()),
             solo: self.band_solo.value(),
+            phase: self.phase.value(),
+            invert: self.invert.value(),
             threshold: util::db_to_gain_fast(self.threshold.value()),
             bypass: self.bypass.value(),
         }

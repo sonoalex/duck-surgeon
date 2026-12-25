@@ -45,6 +45,27 @@ impl Coefs {
     }
 }
 
+/// Second-order low-pass for two channels.
+pub(crate) struct Lowpass {
+    coefs: Coefs,
+    svf: Svf,
+}
+
+impl Lowpass {
+    pub fn new(hz: f32, sample_rate: f32) -> Self {
+        Self {
+            coefs: Coefs::new(hz, sample_rate),
+            svf: Svf::default(),
+        }
+    }
+
+    #[inline(always)]
+    pub fn run(&mut self, x: [f32; 2]) -> [f32; 2] {
+        let (low, _) = self.svf.run(x.map(f64::from), &self.coefs);
+        low.map(|v| v as f32)
+    }
+}
+
 pub struct Split {
     sample_rate: f32,
     hz: f32,

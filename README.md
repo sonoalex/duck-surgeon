@@ -28,6 +28,8 @@ the curve that shapes it (amber), all in one display.
 - **16 curves, all editable:** move, bend, add and remove points.
 - **Fit to kick** matches the ducking to the length of your kick in one click.
 - **Lows only** ducks the low end and leaves the rest of the sound alone.
+- **Phase and Invert** line your bass up with the kick, and a meter tells whether the lows add
+  up or cancel.
 - **Light:** under 0.1% of one core for the sound ([figures](#next-to-kickstart-2)).
 
 The sibling of [Kick Surgeon](https://github.com/sonoalex/kick-surgeon), which makes the kicks.
@@ -42,6 +44,9 @@ The sibling of [Kick Surgeon](https://github.com/sonoalex/kick-surgeon), which m
 <tr>
 <td><img src="docs/img/audio.png" alt="Audio mode, with the Loop button and the Threshold knob"><br><b>Audio trigger.</b> Follows every kick in the sidechain, on the beat or not.</td>
 <td><img src="docs/img/lows.png" alt="Level view with Lows only turned on"><br><b>Lows only, in Level view.</b> Smoothed levels, with only the low end ducked.</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/img/phase.png" alt="The Phase knob turned, with the meter next to it"><br><b>Phase.</b> The bass (bright) turned against the original (dim), and the meter that compares it with the kick.</td>
 </tr>
 </table>
 
@@ -79,6 +84,8 @@ rescan plug-ins in your DAW.
 | **Shift** | Earlier or later |
 | **Smooth** | Rounds off jumps, so nothing clicks. Raise it if a pure sub still does |
 | **Lows only** | Ducks only below the frequency; **Listen** plays just that band |
+| **Phase** | Turns the phase of your sound against the kick, from 0 to 180° |
+| **Invert** | Flips its polarity: another 180° |
 
 **The display** shows your sound before (dim) and after the ducking, and the kick in coral.
 **Wave** draws the real waveform; **Level** draws smoothed levels on the scale of the curve.
@@ -86,6 +93,13 @@ rescan plug-ins in your DAW.
 **Edit the curve in the display:** drag a point, drag the line to bend it, drag anywhere else
 to stretch. Double-click adds or removes a point. Hold Shift to snap to 1/16. Edits are saved in
 your project, one set per instance.
+
+**Phase** matters where the kick and the bass sound at once: the tail of the kick while the bass
+comes back, or a low Mix. Send the kick to the sidechain and turn it until the meter leans to
+the right. The angle is exact at 60 Hz, smaller below and larger above, so it works best on a
+bass that stays around one note. Bass notes that start at a different point each time will not
+hold one reading. Turning the phase does not change how loud each frequency is, but it can raise
+the peaks.
 
 Knobs: Shift for fine control, double-click to reset. Drag the bottom right corner to resize.
 
@@ -115,8 +129,9 @@ ducking exactly on the kick use Sync, which knows where the beat is.
 |---|---|
 | Sync | 0.018% |
 | Audio trigger | 0.027% |
+| Sync + phase | 0.030% |
 | Sync + band split | 0.052% |
-| Everything, window open | 0.082% (plus drawing the window) |
+| Everything, window open | 0.12% (plus drawing the window) |
 
 **The window** costs far more than the sound: about 25% of one core while the song plays, and
 close to nothing while it is stopped or the window is closed. The playhead moves at about 33
@@ -146,6 +161,7 @@ cargo run --release -p duck_plugin --features demo -- --backend dummy
 ## Known issues
 
 - No Audio Unit, so no Logic Pro.
+- Tried in a DAW only in Ableton Live on a Mac so far.
 - Windows: never tried on a PC. CI builds the installer and runs pluginval, without the window.
 - `scripts/validate.sh` skips four CLAP state tests that fail inside nih-plug, the same as in
   Kick Surgeon.
